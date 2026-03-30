@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Habit OS</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Syne:wght@400;500;600;700;800&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+/* ── RESET ─────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}
+
+/* ── TOKENS ────────────────────────────────────────────── */
+:root{
+  --bg:#f4f2ed;--bg2:#eceae3;--surface:#fff;
+  --border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);
+  --text:#0f0e0b;--text2:#3b3830;--muted:#8a877c;--faint:#c4c0b5;
+  --green:#2d6a4f;--green-bg:#eaf4ee;--green-bd:#b7ddc7;
+  --amber:#8a5f08;--amber-bg:#fdf5e0;--amber-bd:#e5d090;
+  --red:#8b2f2f;--red-bg:#faeaea;--red-bd:#e0b0b0;
+  --blue:#2b5797;--blue-bg:#e8eef8;--blue-bd:#b0c4e8;
+  --shadow:0 2px 20px rgba(0,0,0,.06);
+  --shadow-lg:0 8px 40px rgba(0,0,0,.13);
+  --radius:20px;--radius-sm:14px;
+  --fds:'Instrument Serif',serif;
+  --fui:'Syne',sans-serif;
+  --fmono:'Syne Mono',monospace;
+  --transition-bg:.4s ease;
+}
+
+/* MORNING */
+body.morning{
+  --bg:#f5f2ea;--bg2:#ede9df;
+  background:radial-gradient(ellipse at top,rgba(255,220,130,.18) 0%,transparent 60%),var(--bg);
+}
+/* DAY */
+body.daytime{
+  --bg:#f2f4f6;--bg2:#e8eaed;
+  background:radial-gradient(ellipse at top,rgba(180,210,255,.15) 0%,transparent 60%),var(--bg);
+}
+/* NIGHT */
+body.night{
+  --bg:#0d0c0a;--bg2:#141210;--surface:#1a1814;
+  --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.13);
+  --text:#f0ede6;--text2:#c6c2b8;--muted:#7a776d;--faint:#3a3830;
+  --green:#5aad7f;--green-bg:#0d1f15;--green-bd:#1e4530;
+  --amber:#d4a43a;--amber-bg:#1e1500;--amber-bd:#3d2d00;
+  --red:#d47070;--red-bg:#1f0d0d;--red-bd:#4a1a1a;
+  --blue:#7aabf0;--blue-bg:#0d1525;--blue-bd:#1a3060;
+  --shadow:0 2px 20px rgba(0,0,0,.35);
+  --shadow-lg:0 8px 40px rgba(0,0,0,.55);
+  background:radial-gradient(ellipse at top,rgba(60,50,120,.18) 0%,transparent 60%),var(--bg);
+}
+/* DARK OVERRIDE */
+body.dark{
+  --bg:#0f0e0b;--bg2:#171512;--surface:#1c1a16;
+  --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.13);
+  --text:#f0ede6;--text2:#c6c2b8;--muted:#7a776d;--faint:#3a3830;
+  --green:#5aad7f;--green-bg:#0d1f15;--green-bd:#1e4530;
+  --amber:#d4a43a;--amber-bg:#1e1500;--amber-bd:#3d2d00;
+  --red:#d47070;--red-bg:#1f0d0d;--red-bd:#4a1a1a;
+  --shadow:0 2px 20px rgba(0,0,0,.35);
+  --shadow-lg:0 8px 40px rgba(0,0,0,.55);
+}
+
+body{
+  min-height:100vh;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--fui);
+  line-height:1.6;
+  transition:background var(--transition-bg),color .3s;
+  overflow-x:hidden;
+}
+
+/* noise */
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
+  opacity:.7;
+}
+
+/* ── LAYOUT ────────────────────────────────────────────── */
+.app{
+  position:relative;z-index:1;
+  max-width:480px;margin:0 auto;
+  padding:0 0 140px;min-height:100vh;
+}
+
+/* ── ANIMATIONS ────────────────────────────────────────── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes ripple{0%{transform:scale(0);opacity:.4}100%{transform:scale(4);opacity:0}}
+@keyframes spinIn{from{opacity:0;transform:rotate(-10deg) scale(.9)}to{opacity:1;transform:rotate(0) scale(1)}}
+@keyframes comebackPop{
+  0%{opacity:0;transform:scale(.85) translateY(10px)}
+  60%{transform:scale(1.03) translateY(-2px)}
+  100%{opacity:1;transform:scale(1) translateY(0)}
+}
+
+.anim-1{animation:fadeUp .55s .04s both}
+.anim-2{animation:fadeUp .55s .10s both}
+.anim-3{animation:fadeUp .55s .16s both}
+.anim-4{animation:fadeUp .55s .22s both}
+.anim-5{animation:fadeUp .55s .28s both}
+.anim-6{animation:fadeUp .55s .34s both}
+.anim-7{animation:fadeUp .55s .40s both}
+.anim-8{animation:fadeUp .55s .46s both}
+
+/* ── TOPBAR ────────────────────────────────────────────── */
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:20px 20px 0;
+}
+.topbar-left{
+  font-family:var(--fmono);font-size:11px;
+  color:var(--muted);letter-spacing:.1em;text-transform:uppercase;
+  display:flex;align-items:center;gap:8px;
+}
+.live-dot{
+  width:6px;height:6px;border-radius:50%;background:var(--green);
+  animation:pulse 2s infinite;
+}
+.topbar-right{display:flex;gap:6px}
+
+.icon-btn{
+  width:36px;height:36px;border-radius:50%;
+  border:1px solid var(--border);background:var(--surface);
+  color:var(--text);cursor:pointer;display:grid;place-items:center;
+  box-shadow:var(--shadow);font-size:15px;
+  transition:transform .15s,box-shadow .15s;position:relative;overflow:hidden;
+}
+.icon-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-lg)}
+.icon-btn:active{transform:scale(.93)}
+
+/* ── ONBOARDING ────────────────────────────────────────── */
+#onboarding{
+  display:none;
+  position:fixed;inset:0;z-index:300;
+  background:var(--bg);
+  flex-direction:column;justify-content:center;align-items:center;
+  padding:32px 28px;text-align:center;
+}
+#onboarding.show{display:flex}
+
+.ob-logo{
+  font-family:var(--fds);font-size:2.6rem;font-style:italic;
+  margin-bottom:6px;animation:spinIn .7s both;
+}
+.ob-sub{
+  font-family:var(--fmono);font-size:11px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:40px;animation:fadeIn .6s .3s both;
+}
+.ob-steps{
+  width:100%;max-width:340px;
+  display:flex;flex-direction:column;gap:16px;
+  margin-bottom:36px;
+  animation:fadeUp .6s .4s both;
+}
+.ob-step{
+  display:flex;align-items:flex-start;gap:14px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:14px 16px;
+  text-align:left;
+}
+.ob-step-icon{font-size:22px;flex-shrink:0;margin-top:2px}
+.ob-step-title{font-weight:700;font-size:14px;margin-bottom:2px}
+.ob-step-desc{font-size:13px;color:var(--muted);line-height:1.45}
+.ob-action{animation:fadeUp .6s .6s both;width:100%;max-width:340px}
+.ob-date-label{
+  font-family:var(--fmono);font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:8px;text-align:left;
+}
+.ob-date-row{display:flex;gap:8px}
+input[type="date"]{
+  flex:1;background:var(--surface);color:var(--text);
+  border:1px solid var(--border2);border-radius:var(--radius-sm);
+  padding:13px 14px;font-family:var(--fui);font-size:14px;outline:none;
+  transition:border-color .2s;
+}
+input[type="date"]:focus{border-color:var(--text)}
+
+/* ── COMEBACK ──────────────────────────────────────────── */
+#comeback{
+  display:none;position:fixed;inset:0;z-index:200;
+  background:rgba(0,0,0,.7);backdrop-filter:blur(6px);
+  justify-content:center;align-items:center;padding:24px;
+}
+#comeback.show{display:flex}
+.comeback-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:32px 28px;
+  text-align:center;max-width:340px;width:100%;
+  animation:comebackPop .6s both;
+}
+.comeback-icon{font-size:40px;margin-bottom:14px}
+.comeback-title{
+  font-family:var(--fds);font-size:1.8rem;font-style:italic;
+  margin-bottom:8px;line-height:1.1;
+}
+.comeback-desc{font-size:14px;color:var(--muted);line-height:1.55;margin-bottom:22px}
+.comeback-days{
+  font-family:var(--fmono);font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:20px;
+}
+
+/* ── GREETING ──────────────────────────────────────────── */
+.greeting-section{padding:28px 20px 0}
+.greeting-time{
+  font-family:var(--fmono);font-size:10px;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:10px;
+  display:flex;align-items:center;gap:8px;
+}
+.time-icon{font-size:13px}
+.greeting-main{
+  font-family:var(--fds);
+  font-size:clamp(1.9rem,8.5vw,2.6rem);
+  line-height:1.07;letter-spacing:-.01em;margin-bottom:10px;
+}
+.greeting-main em{font-style:italic;color:var(--muted)}
+.greeting-sub{font-size:14px;color:var(--muted);font-weight:500;margin-bottom:14px}
+
+/* identity anchor */
+.identity-anchor{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--fmono);font-size:10px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:999px;padding:7px 14px;
+  box-shadow:var(--shadow);margin-bottom:14px;
+}
+.anchor-dot{width:5px;height:5px;border-radius:50%;background:var(--text);flex-shrink:0}
+
+/* pills */
+.pill-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.pill{
+  font-family:var(--fmono);font-size:10px;letter-spacing:.09em;
+  text-transform:uppercase;padding:6px 12px;border-radius:999px;
+  border:1px solid var(--border2);background:var(--surface);color:var(--muted);
+}
+.pill.solid{background:var(--text);color:var(--bg);border-color:var(--text)}
+.pill.green{background:var(--green-bg);color:var(--green);border-color:var(--green-bd)}
+.pill.amber{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-bd)}
+
+/* ── SECTION ───────────────────────────────────────────── */
+.section-lbl{
+  font-family:var(--fmono);font-size:10px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--faint);
+  padding:0 20px;margin-bottom:10px;
+}
+.divider{height:1px;background:var(--border);margin:24px 20px}
+
+/* ── BTN ───────────────────────────────────────────────── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:13px 20px;border-radius:var(--radius-sm);
+  border:1px solid var(--text);background:var(--text);color:var(--bg);
+  font-family:var(--fui);font-size:13px;font-weight:700;
+  cursor:pointer;transition:transform .15s,box-shadow .15s,opacity .15s;
+  white-space:nowrap;position:relative;overflow:hidden;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-lg)}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--border2)}
+.btn.ghost:hover{border-color:var(--text)}
+.btn.green-btn{background:var(--green);border-color:var(--green);color:#fff}
+.btn.amber-btn{background:var(--amber);border-color:var(--amber);color:#fff}
+.btn.full{width:100%}
+
+/* ripple */
+.btn .ripple-el{
+  position:absolute;border-radius:50%;background:rgba(255,255,255,.35);
+  transform:scale(0);animation:ripple .5s linear;pointer-events:none;
+}
+
+/* ── CHECKIN ───────────────────────────────────────────── */
+.checkin-card{
+  margin:0 16px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px 20px;box-shadow:var(--shadow);
+}
+.checkin-q{
+  font-family:var(--fds);font-size:1.1rem;font-style:italic;
+  margin-bottom:14px;
+}
+.mood-slider-wrap{padding:4px 0 8px}
+.mood-row{display:flex;align-items:center;gap:10px}
+.mood-emoji{font-size:24px;width:36px;text-align:center;flex-shrink:0;transition:transform .2s}
+input[type="range"]{
+  flex:1;-webkit-appearance:none;appearance:none;
+  height:4px;border-radius:2px;outline:none;cursor:pointer;
+  background:linear-gradient(to right,var(--text) 0%,var(--text) var(--val,50%),var(--bg2) var(--val,50%),var(--bg2) 100%);
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+  background:var(--text);cursor:pointer;border:2px solid var(--surface);
+  box-shadow:var(--shadow);
+}
+.mood-label{
+  font-family:var(--fmono);font-size:10px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);margin-top:10px;text-align:center;
+}
+.checkin-done-msg{
+  display:none;font-family:var(--fds);font-style:italic;
+  font-size:1.05rem;color:var(--green);text-align:center;padding:4px 0;
+}
+
+/* ── DAY HERO ──────────────────────────────────────────── */
+.day-hero{
+  margin:0 16px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--radius);
+  overflow:hidden;box-shadow:var(--shadow);
+  transition:border-color .3s,background .3s;
+}
+.day-hero.done-state{
+  border-color:var(--green-bd);background:linear-gradient(to bottom,var(--green-bg),var(--surface));
+}
+.day-hero-top{padding:22px 22px 16px;border-bottom:1px solid var(--border)}
+
+.day-num-row{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.day-big{
+  font-family:var(--fds);
+  font-size:clamp(3.2rem,14vw,5rem);
+  line-height:.9;letter-spacing:-.03em;
+  transition:color .3s;
+}
+.day-hero.done-state .day-big{color:var(--green)}
+.day-of{
+  font-family:var(--fmono);font-size:11px;color:var(--muted);
+  letter-spacing:.12em;text-transform:uppercase;padding-bottom:4px;
+}
+.day-title{
+  font-family:var(--fds);font-size:clamp(1rem,4.5vw,1.35rem);
+  font-style:italic;line-height:1.25;margin-top:8px;
+}
+.day-desc{font-size:13px;color:var(--muted);line-height:1.55;margin-top:5px}
+
+/* phase strip */
+.phase-strip{display:flex;align-items:center;gap:7px;margin-top:12px}
+.ph-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--faint);
+  transition:background .3s,transform .3s;
+}
+.ph-dot.on{background:var(--text);transform:scale(1.3)}
+.ph-lbl{
+  font-family:var(--fmono);font-size:10px;color:var(--muted);
+  letter-spacing:.12em;text-transform:uppercase;
+}
+
+/* action block */
+.day-act-block{padding:16px 22px;border-bottom:1px solid var(--border)}
+.act-key{
+  font-family:var(--fmono);font-size:10px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--faint);margin-bottom:6px;
+}
+.act-val{font-size:15px;font-weight:600;line-height:1.45;color:var(--text2)}
+
+/* minimum mode */
+.min-mode{
+  display:none;padding:12px 22px;background:var(--amber-bg);
+  border-bottom:1px solid var(--amber-bd);
+}
+.min-mode.show{display:flex;align-items:center;gap:10px}
+.min-mode-icon{font-size:18px;flex-shrink:0}
+.min-mode-text{font-size:13px;color:var(--amber);font-weight:600}
+.min-mode-sub{font-size:12px;color:var(--muted);margin-top:1px}
+
+/* meta */
+.day-meta{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border)}
+.meta-item{padding:13px 22px;border-right:1px solid var(--border)}
+.meta-item:last-child{border-right:none}
+.meta-k{font-family:var(--fmono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+.meta-v{font-size:13px;color:var(--text2);line-height:1.4}
+
+/* cta */
+.day-cta{padding:14px 22px;display:flex;gap:8px;flex-wrap:wrap}
+
+/* ── STATS ─────────────────────────────────────────────── */
+.stats-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:16px 12px;text-align:center;
+  box-shadow:var(--shadow);
+}
+.stat-val{
+  font-family:var(--fds);font-size:2rem;line-height:1;margin-bottom:3px;
+  transition:transform .2s;
+}
+.stat-val.bump{animation:scaleIn .25s both}
+.stat-lbl{font-family:var(--fmono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.streak-narrative{
+  font-family:var(--fmono);font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--green);margin-top:3px;
+}
+
+/* progress */
+.progress-card{
+  margin:0 16px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);
+}
+.prog-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.prog-lbl{font-size:14px;font-weight:700}
+.prog-pct{font-family:var(--fmono);font-size:12px;color:var(--muted)}
+.prog-bar-wrap{height:5px;background:var(--bg2);border-radius:3px;overflow:hidden;margin-bottom:12px}
+.prog-bar{height:100%;background:var(--text);border-radius:3px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.prog-dots{display:flex;gap:3px}
+.prog-dot{flex:1;height:4px;border-radius:2px;background:var(--bg2);transition:background .4s}
+.prog-dot.done-dot{background:var(--green)}
+.prog-dot.today-dot{background:var(--text)}
+
+/* ── STATE SYSTEM ──────────────────────────────────────── */
+.state-card{
+  margin:0 16px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);
+  transition:border-color .3s;
+}
+.state-card.trigger-active{border-color:var(--amber-bd)}
+.state-card.recovery-active{border-color:var(--green-bd)}
+
+.state-head{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:15px 20px;cursor:pointer;user-select:none;
+  transition:background .15s;
+}
+.state-head:hover{background:rgba(127,127,127,.04)}
+.state-indicator{display:flex;align-items:center;gap:10px}
+.state-dot{
+  width:10px;height:10px;border-radius:50%;background:var(--faint);
+  flex-shrink:0;transition:background .3s,box-shadow .3s;
+}
+.state-dot.idle{background:var(--faint)}
+.state-dot.trigger{background:var(--amber);box-shadow:0 0 0 3px var(--amber-bg)}
+.state-dot.response{background:var(--amber);animation:pulse 1.2s infinite}
+.state-dot.recovery{background:var(--green);box-shadow:0 0 0 3px var(--green-bg)}
+
+.state-name{font-size:14px;font-weight:700}
+.state-sub{font-family:var(--fmono);font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.chevron{color:var(--muted);font-size:11px;transition:transform .25s}
+.chevron.open{transform:rotate(180deg)}
+
+.state-body{display:none;border-top:1px solid var(--border)}
+.state-body.open{display:block;animation:slideDown .25s both}
+
+/* idle */
+.idle-actions{padding:16px 20px 20px;display:flex;flex-direction:column;gap:8px}
+.s-btn{
+  width:100%;display:flex;align-items:center;gap:12px;
+  padding:14px 16px;background:var(--bg);border:1px solid var(--border);
+  border-radius:var(--radius-sm);cursor:pointer;font-family:var(--fui);
+  font-size:14px;color:var(--text);font-weight:500;text-align:left;
+  transition:all .15s;
+}
+.s-btn:hover{background:var(--bg2);border-color:var(--border2);transform:translateX(3px)}
+.s-btn .si{font-size:18px;flex-shrink:0}
+.s-btn .sl{flex:1}
+.s-btn .sh{font-family:var(--fmono);font-size:10px;color:var(--muted);letter-spacing:.08em}
+
+/* trigger */
+.trigger-content{padding:18px 20px 20px}
+.trigger-msg{font-family:var(--fds);font-size:1.45rem;font-style:italic;color:var(--amber);margin-bottom:6px}
+.trigger-sub{font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.55}
+.trigger-opts{display:flex;flex-direction:column;gap:8px}
+
+/* response */
+.response-content{padding:18px 20px 20px}
+.resp-title{font-family:var(--fds);font-size:clamp(1.5rem,6vw,2rem);font-style:italic;margin-bottom:5px;line-height:1.1}
+.resp-sub{font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.55}
+.timer-display{
+  font-family:var(--fmono);font-size:3.2rem;letter-spacing:.04em;
+  color:var(--text);margin-bottom:12px;line-height:1;
+}
+.timer-bar-wrap{height:4px;background:var(--bg2);border-radius:2px;overflow:hidden;margin-bottom:16px}
+.timer-bar{height:100%;background:var(--text);border-radius:2px;transition:width .6s linear}
+
+/* recovery */
+.recovery-content{padding:18px 20px 20px}
+.rec-msg{font-family:var(--fds);font-size:1.45rem;font-style:italic;color:var(--green);margin-bottom:6px}
+.rec-sub{font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.55}
+
+/* ── RITUALS ───────────────────────────────────────────── */
+.rituals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px}
+.ritual-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:14px 12px;box-shadow:var(--shadow);
+  position:relative;overflow:hidden;
+}
+.ritual-card.active-ritual{border-color:var(--border2)}
+.ritual-card.active-ritual::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--text);
+}
+.ritual-icon{font-size:20px;margin-bottom:8px}
+.ritual-time{font-family:var(--fmono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.ritual-act{font-size:12px;font-weight:600;line-height:1.4;color:var(--text2)}
+
+/* ── NIGHT CARD ────────────────────────────────────────── */
+.night-card{
+  display:none;margin:0 16px;
+  background:var(--text);color:var(--bg);
+  border-radius:var(--radius);padding:22px 20px;
+  position:relative;overflow:hidden;
+}
+.night-card.show{display:block;animation:fadeUp .5s both}
+.night-card::before{
+  content:'';position:absolute;top:-50px;right:-50px;
+  width:160px;height:160px;border-radius:50%;
+  background:rgba(255,255,255,.05);
+}
+.night-card::after{
+  content:'';position:absolute;bottom:-40px;left:-30px;
+  width:120px;height:120px;border-radius:50%;
+  background:rgba(255,255,255,.03);
+}
+.night-icon{font-size:24px;margin-bottom:10px}
+.night-title{font-family:var(--fds);font-size:1.3rem;font-style:italic;margin-bottom:6px;line-height:1.2}
+.night-desc{font-size:13px;opacity:.6;line-height:1.55}
+
+/* ── SKIP / COMEBACK BANNER ────────────────────────────── */
+.skip-banner{
+  display:none;margin:0 16px;
+  background:var(--amber-bg);border:1px solid var(--amber-bd);
+  border-radius:var(--radius);padding:16px 18px;
+}
+.skip-banner.show{display:block;animation:slideDown .4s both}
+.skip-title{font-size:14px;color:var(--amber);font-weight:700;margin-bottom:3px}
+.skip-sub{font-size:13px;color:var(--muted);line-height:1.5}
+
+/* ── FLOATING TRIGGER ──────────────────────────────────── */
+.float-trigger{
+  position:fixed;right:16px;bottom:90px;z-index:150;
+  background:var(--text);color:var(--bg);
+  border:none;border-radius:999px;
+  padding:12px 18px;font-family:var(--fui);font-size:13px;font-weight:700;
+  cursor:pointer;box-shadow:var(--shadow-lg);
+  display:flex;align-items:center;gap:8px;
+  transition:transform .15s,box-shadow .15s;
+  max-width:200px;
+}
+.float-trigger:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.float-trigger:active{transform:scale(.95)}
+.float-trigger.hidden{display:none}
+.float-icon{font-size:16px}
+
+/* ── BOTTOM NAV ────────────────────────────────────────── */
+.bottom-nav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:480px;
+  padding:10px 16px 24px;background:var(--bg);
+  border-top:1px solid var(--border);
+  display:none;gap:8px;z-index:100;
+  backdrop-filter:blur(16px);
+}
+.bottom-nav.show{display:flex}
+
+/* ── TOAST ─────────────────────────────────────────────── */
+.toast{
+  position:fixed;bottom:110px;left:50%;
+  transform:translateX(-50%) translateY(10px);
+  background:var(--text);color:var(--bg);
+  padding:11px 20px;border-radius:999px;
+  font-size:13px;font-weight:700;
+  box-shadow:var(--shadow-lg);opacity:0;
+  transition:all .28s;white-space:nowrap;
+  pointer-events:none;z-index:200;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── SCROLLBAR ─────────────────────────────────────────── */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--faint);border-radius:2px}
+
+/* gap utils */
+.g{margin-top:10px}.gl{margin-top:18px}.gxl{margin-top:24px}
+</style>
+</head>
+<body>
+
+<!-- ══ ONBOARDING ══════════════════════════════════════════ -->
+<div id="onboarding">
+  <div class="ob-logo">Habit OS</div>
+  <div class="ob-sub">behavior operating system</div>
+  <div class="ob-steps">
+    <div class="ob-step">
+      <div class="ob-step-icon">🎯</div>
+      <div>
+        <div class="ob-step-title">Satu hari, satu langkah</div>
+        <div class="ob-step-desc">Hanya hari ini yang kelihatan. Hari lain terkunci biar fokus gak pecah.</div>
+      </div>
+    </div>
+    <div class="ob-step">
+      <div class="ob-step-icon">🛡️</div>
+      <div>
+        <div class="ob-step-title">Boleh skip, gak akan reset</div>
+        <div class="ob-step-desc">Ini bukan tentang sempurna. Tentang terus jalan meski ada hari berat.</div>
+      </div>
+    </div>
+    <div class="ob-step">
+      <div class="ob-step-icon">⚡</div>
+      <div>
+        <div class="ob-step-title">Ada coping saat kena trigger</div>
+        <div class="ob-step-desc">Default: jalan 3 menit tanpa HP. Simpel, tapi efektif.</div>
+      </div>
+    </div>
+  </div>
+  <div class="ob-action">
+    <div class="ob-date-label">Mulai dari tanggal</div>
+    <div class="ob-date-row">
+      <input type="date" id="obDateInput"/>
+      <button class="btn" onclick="finishOnboarding()">Mulai</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ COMEBACK MODAL ══════════════════════════════════════ -->
+<div id="comeback">
+  <div class="comeback-card">
+    <div class="comeback-icon">👋</div>
+    <div class="comeback-title" id="comebackTitle">Lo balik lagi.</div>
+    <div class="comeback-days" id="comebackDays"></div>
+    <div class="comeback-desc" id="comebackDesc">Progress tetap aman. Gak ada yang dihapus. Sekarang tinggal lanjut aja dari sini.</div>
+    <button class="btn full" onclick="closeComebackModal()">Lanjut dari sini</button>
+  </div>
+</div>
+
+<!-- ══ APP ════════════════════════════════════════════════ -->
+<div class="app" id="app" style="display:none">
+
+  <!-- TOPBAR -->
+  <div class="topbar anim-1">
+    <div class="topbar-left">
+      <div class="live-dot"></div>
+      <span id="clockLabel">—</span>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="Tema">◐</button>
+      <button class="icon-btn" onclick="confirmReset()" title="Reset">↺</button>
+    </div>
+  </div>
+
+  <!-- GREETING -->
+  <div class="greeting-section anim-2">
+    <div class="greeting-time">
+      <span class="time-icon" id="timeIcon">🌅</span>
+      <span id="greetTimeLbl">Pagi</span>
+    </div>
+    <div class="greeting-main" id="greetMain">Selamat pagi.<br><em>Mulai pelan aja.</em></div>
+    <div class="greeting-sub" id="greetSub">Satu langkah hari ini sudah cukup.</div>
+    <div class="identity-anchor">
+      <div class="anchor-dot"></div>
+      <span id="identityText">ini sistem, bukan motivasi</span>
+    </div>
+    <div class="pill-row" id="pillRow"></div>
+  </div>
+
+  <div class="divider anim-3"></div>
+
+  <!-- SKIP BANNER -->
+  <div class="skip-banner anim-3" id="skipBanner">
+    <div class="skip-title">Lo sempet skip — tapi kita lanjut dari sini.</div>
+    <div class="skip-sub">Progress tetap aman. Hari ini tetap bisa dijalani.</div>
+  </div>
+
+  <!-- EMOTIONAL CHECK-IN -->
+  <div class="section-lbl anim-3" id="checkinLbl">gimana hari ini?</div>
+  <div class="checkin-card anim-3" id="checkinCard">
+    <div class="checkin-q" id="checkinQ">Lo lagi gimana sekarang?</div>
+    <div class="mood-slider-wrap">
+      <div class="mood-row">
+        <div class="mood-emoji" id="moodEmoji">😐</div>
+        <input type="range" id="moodSlider" min="1" max="5" value="3"
+               oninput="onMoodSlide(this)" style="--val:50%"/>
+      </div>
+      <div class="mood-label" id="moodLabel">biasa aja</div>
+    </div>
+    <div class="g"></div>
+    <button class="btn full" onclick="saveMood()">Simpan</button>
+    <div class="checkin-done-msg" id="checkinDone">dicatat. lanjut ✓</div>
+  </div>
+
+  <!-- DAY HERO -->
+  <div class="gl"></div>
+  <div class="section-lbl anim-4">hari ini</div>
+  <div class="day-hero anim-4" id="dayHero">
+    <div class="day-hero-top">
+      <div class="day-num-row">
+        <div class="day-big" id="dayBig">—</div>
+        <div class="day-of">dari 30</div>
+      </div>
+      <div class="day-title" id="dayTitle">—</div>
+      <div class="day-desc" id="dayDesc">—</div>
+      <div class="phase-strip">
+        <div class="ph-dot" id="ph1"></div>
+        <div class="ph-dot" id="ph2"></div>
+        <div class="ph-dot" id="ph3"></div>
+        <div class="ph-lbl" id="phLbl">Fase 1</div>
+      </div>
+    </div>
+
+    <!-- minimum mode banner -->
+    <div class="min-mode" id="minMode">
+      <div class="min-mode-icon">🌿</div>
+      <div>
+        <div class="min-mode-text">Hari berat? Cukup ini aja.</div>
+        <div class="min-mode-sub">Napas 3x sudah dihitung selesai hari ini.</div>
+      </div>
+    </div>
+
+    <div class="day-act-block">
+      <div class="act-key">aksi hari ini</div>
+      <div class="act-val" id="dayAct">—</div>
+    </div>
+    <div class="day-meta">
+      <div class="meta-item">
+        <div class="meta-k">Coping</div>
+        <div class="meta-v" id="dayCop">—</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-k">Reward</div>
+        <div class="meta-v" id="dayRew">—</div>
+      </div>
+    </div>
+    <div class="day-cta">
+      <button class="btn" id="doneBtn" onclick="toggleToday()">Tandai Selesai</button>
+      <button class="btn ghost" onclick="activateMiniMode()">Hari Berat</button>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="gl"></div>
+  <div class="section-lbl anim-5">progress</div>
+  <div class="stats-strip anim-5">
+    <div class="stat-card">
+      <div class="stat-val" id="statStreak">0</div>
+      <div class="stat-lbl">Streak</div>
+      <div class="streak-narrative" id="streakNarrative"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statDone">0</div>
+      <div class="stat-lbl">Selesai</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statPhase">1</div>
+      <div class="stat-lbl">Fase</div>
+    </div>
+  </div>
+  <div class="g"></div>
+  <div class="progress-card anim-5">
+    <div class="prog-top">
+      <div class="prog-lbl">30 Hari</div>
+      <div class="prog-pct" id="progPct">0%</div>
+    </div>
+    <div class="prog-bar-wrap">
+      <div class="prog-bar" id="progBar" style="width:0%"></div>
+    </div>
+    <div class="prog-dots" id="progDots"></div>
+  </div>
+
+  <!-- STATE SYSTEM -->
+  <div class="gl"></div>
+  <div class="section-lbl anim-6">state sistem</div>
+  <div class="state-card anim-6" id="stateCard">
+    <div class="state-head" onclick="toggleStateBody()">
+      <div class="state-indicator">
+        <div class="state-dot idle" id="stateDot"></div>
+        <div>
+          <div class="state-name" id="stateName">Idle</div>
+          <div class="state-sub" id="stateSub">kondisi normal</div>
+        </div>
+      </div>
+      <div class="chevron" id="stateChev">▾</div>
+    </div>
+    <div class="state-body" id="stateBody">
+
+      <!-- IDLE -->
+      <div id="idlePanel">
+        <div class="idle-actions">
+          <button class="s-btn" onclick="activateState('trigger')">
+            <span class="si">⚡</span><span class="sl">Lagi kena trigger</span><span class="sh">redirect</span>
+          </button>
+          <button class="s-btn" onclick="activateState('recovery')">
+            <span class="si">✓</span><span class="sl">Udah aman</span><span class="sh">lanjut</span>
+          </button>
+          <button class="s-btn" onclick="activateMiniMode()">
+            <span class="si">🌿</span><span class="sl">Hari berat</span><span class="sh">minimum mode</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TRIGGER -->
+      <div id="triggerPanel" style="display:none">
+        <div class="trigger-content">
+          <div class="trigger-msg">Cukup.</div>
+          <div class="trigger-sub">Lo kena trigger — itu normal. Sekarang cukup satu hal. Pilih yang paling ringan.</div>
+          <div class="trigger-opts">
+            <button class="s-btn" onclick="startTimer(180,'Jalan dulu.','Tinggalin HP, gerak pelan. Balik dalam 3 menit.')">
+              <span class="si">🚶</span><span class="sl">Jalan 3 menit</span><span class="sh">default</span>
+            </button>
+            <button class="s-btn" onclick="startTimer(60,'Nafas pelan.','Tarik nafas — tahan — buang. Pelan. 3 kali.')">
+              <span class="si">🌬️</span><span class="sl">Nafas 3x</span><span class="sh">backup</span>
+            </button>
+            <button class="s-btn" onclick="startTimer(60,'Lihat sekitar.','Sebut 5 benda yang lo lihat. Pelan. Lo ada di sini.')">
+              <span class="si">👀</span><span class="sl">Lihat sekitar</span><span class="sh">grounding</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESPONSE -->
+      <div id="responsePanel" style="display:none">
+        <div class="response-content">
+          <div class="resp-title" id="respTitle">Jalan dulu.</div>
+          <div class="resp-sub" id="respSub">Tinggalin HP, gerak pelan. Balik dalam 3 menit.</div>
+          <div class="timer-display" id="timerDisplay">3:00</div>
+          <div class="timer-bar-wrap">
+            <div class="timer-bar" id="timerBar" style="width:0%"></div>
+          </div>
+          <button class="btn ghost full" onclick="skipTimer()">Selesai lebih awal</button>
+        </div>
+      </div>
+
+      <!-- RECOVERY -->
+      <div id="recoveryPanel" style="display:none">
+        <div class="recovery-content">
+          <div class="rec-msg">Udah aman.</div>
+          <div class="rec-sub">Lo udah lewatin triggernya. Sekarang balik ke aktivitas utama. Pelan-pelan.</div>
+          <button class="btn full" onclick="backToIdle()">Lanjut</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- RITUALS -->
+  <div class="gl"></div>
+  <div class="section-lbl anim-7">ritual harian</div>
+  <div class="rituals anim-7">
+    <div class="ritual-card" id="ritPagi">
+      <div class="ritual-icon">🌅</div>
+      <div class="ritual-time">Pagi</div>
+      <div class="ritual-act">Nafas + stretch ringan</div>
+    </div>
+    <div class="ritual-card" id="ritSiang">
+      <div class="ritual-icon">☀️</div>
+      <div class="ritual-time">Siang</div>
+      <div class="ritual-act">Focus block + handle trigger</div>
+    </div>
+    <div class="ritual-card" id="ritMalam">
+      <div class="ritual-icon">🌙</div>
+      <div class="ritual-time">Malam</div>
+      <div class="ritual-act">No HP 15 menit sebelum tidur</div>
+    </div>
+  </div>
+
+  <!-- NIGHT CARD -->
+  <div class="gl"></div>
+  <div class="night-card" id="nightCard">
+    <div class="night-icon">🌙</div>
+    <div class="night-title">Turunin tempo.</div>
+    <div class="night-desc">Udah malam. Hari ini udah cukup. Letakkan HP, turunkan stimulus. Besok lanjut.</div>
+  </div>
+
+  <div class="gxl"></div>
+
+</div><!-- /app -->
+
+<!-- FLOATING TRIGGER -->
+<button class="float-trigger hidden" id="floatTrigger" onclick="quickTrigger()">
+  <span class="float-icon">⚡</span> Lagi kepancing
+</button>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav" id="bottomNav">
+  <button class="btn ghost" style="flex:1" id="bottomDoneBtn" onclick="toggleToday()">Tandai Selesai</button>
+  <button class="btn" style="flex:0 0 auto;padding:13px 16px" onclick="quickTrigger()" title="Trigger cepat">⚡</button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   DATA
+═══════════════════════════════════════════════════════ */
+const DAYS = [
+  {d:1, act:'Perhatikan kapan rasa bosan datang — jangan lawan, cukup catat dalam hati.', cop:'Duduk diam 2 menit', rew:'Sadar = langkah pertama'},
+  {d:2, act:'Saat dorongan datang, tunda 5 menit. Set timer, lakukan hal lain dulu.', cop:'Jalan singkat ke luar', rew:'Kontrol kecil = modal besar'},
+  {d:3, act:'Ganti satu kebiasaan pagi: sebelum pegang HP, minum air dulu.', cop:'Nafas 3x lambat', rew:'Ritual baru dimulai hari ini'},
+  {d:4, act:'Identifikasi satu trigger terbesar hari ini — beri nama dia.', cop:'Sebut 5 benda di sekitar', rew:'Trigger yang dinamai = trigger yang dikendalikan'},
+  {d:5, act:'Kurangi satu sesi per hari. Dari 10 jadi 9. Sedikit dulu, bukan nol.', cop:'Stretch 2 menit', rew:'Reduksi kecil lebih baik dari nol'},
+  {d:6, act:'Jadwalkan waktu istirahat — jangan tunggu lelah dulu baru berhenti.', cop:'Duduk di luar 3 menit', rew:'Istirahat bukan kelemahan'},
+  {d:7, act:'Cek pola tidur kamu. Tidur yang baik = otak lebih mudah dikontrol.', cop:'No HP 10 menit sebelum tidur', rew:'Minggu 1 selesai — lo udah tau polamu'},
+  {d:8, act:'Coba aktivitas tangan: coret-coret, rapihin meja, lipet baju — tangan sibuk.', cop:'Gerakin tangan ke aktivitas lain', rew:'Tangan sibuk = pikiran teralihkan'},
+  {d:9, act:'Identifikasi waktu paling rentan — pagi, malem, atau setelah kerja?', cop:'Set alarm di jam rentan', rew:'Tau kapan = siap sebelum kejadian'},
+  {d:10, act:'CHECKPOINT — review 9 hari lalu. Apa yang berhasil? Apa yang masih sulit?', cop:'Tulis 3 hal yang berhasil', rew:'10 hari — lo bukan yang sama'},
+  {d:11, act:'Mulai focus block: 25 menit kerja, 5 menit istirahat tanpa HP.', cop:'Timer Pomodoro', rew:'Deep work = dopamine alami'},
+  {d:12, act:'Saat dorongan datang, delay 10 menit — naik dari 5 menit kemarin.', cop:'Jalan lebih lama', rew:'Window tunda makin lebar'},
+  {d:13, act:'Ganti satu environment: kerja di tempat berbeda dari biasanya.', cop:'Change of scenery', rew:'Environment baru = pola baru'},
+  {d:14, act:'Puasa HP 1 jam pertama setelah bangun — pagi kamu adalah milik kamu.', cop:'Buku atau kopi dulu', rew:'Pagi yang tenang = hari yang berbeda'},
+  {d:15, act:'HALFWAY. 50% selesai. Jangan lihat ke belakang terlalu lama.', cop:'Rayakan kecil', rew:'Setengah jalan bukan kebetulan'},
+  {d:16, act:'Bangun ritual siang: makan tanpa HP, atau jalan 5 menit setelah makan.', cop:'Jalan kecil post-makan', rew:'Siang yang terkontrol'},
+  {d:17, act:'Bilang ke satu orang: "lagi usaha berubah" — bukan pamer, cuma akuntabilitas.', cop:'Akuntabilitas ringan', rew:'Bilang ke orang = komitmen nyata'},
+  {d:18, act:'Evaluasi: apa yang paling sering bikin relapse? Buat rencana kecil untuk itu.', cop:'Tulis plan sederhana', rew:'Plan beats willpower'},
+  {d:19, act:'Tidur 30 menit lebih awal dari biasa malam ini.', cop:'No screen 30 menit sebelum tidur', rew:'Tidur cukup = kontrol lebih baik'},
+  {d:20, act:'CHECKPOINT — Fase 2 selesai. Lo udah lebih aware dari 10 hari lalu.', cop:'Review catatan atau jurnal', rew:'Awareness naik = otomatis mulai'},
+  {d:21, act:'Notice: ada momen otomatis? Tangan gerak sendiri tanpa mikir? Itu sinyal bagus.', cop:'Sadar dan pause sebentar', rew:'Otomatis = habit lama memudar'},
+  {d:22, act:'Perkuat ritual pagi — tambah satu hal kecil yang menyenangkan.', cop:'Kopi, musik, atau buku', rew:'Pagi yang ditunggu-tunggu'},
+  {d:23, act:'Saat trigger datang, langsung label: "itu trigger" — jangan lawan, cukup label.', cop:'Label, lalu jalan', rew:'Label = jarak dari reaksi'},
+  {d:24, act:'Coba satu hari tanpa menghitung — jalani aja, jangan evaluasi berlebihan.', cop:'Flow state', rew:'Lepas dari tracking = kepercayaan diri'},
+  {d:25, act:'Bangun coping rutin: trigger → langsung jalan 3 menit. Tanpa nego, tanpa mikir.', cop:'Default action: walk', rew:'Otomatis tanpa keputusan'},
+  {d:26, act:'Perhatikan: bagaimana tubuh bereaksi sebelum trigger? Jantung? Gelisah?', cop:'Body scan 2 menit', rew:'Tubuh tau sebelum pikiran'},
+  {d:27, act:'Tulis identitas baru: "aku orang yang..." — bukan "aku sedang coba".', cop:'Tulis 1 kalimat identitas', rew:'Identity shift = habit shift'},
+  {d:28, act:'Hari ini, coba tanpa bantuan apapun — pure awareness diri sendiri.', cop:'Percaya diri sendiri', rew:'Lo udah punya sistemnya'},
+  {d:29, act:'Hampir selesai. Jangan kendur di akhir — ini hari penting.', cop:'Satu langkah lagi', rew:'Konsisten sampai akhir = beda hasilnya'},
+  {d:30, act:'SELESAI. 30 hari bukan akhir — ini awal dari sistem baru kamu.', cop:'Rayakan dengan tenang', rew:'Lo udah jadi versi lain dari dirimu'},
+];
+
+const PHASES = [
+  {name:'Resistensi', desc:'Gelombang tinggi, awareness dibangun', days:'1–10'},
+  {name:'Stabilisasi', desc:'Pola terbaca, kontrol mulai naik',    days:'11–20'},
+  {name:'Otomatis',   desc:'Behavior mulai jalan sendiri',         days:'21–30'},
+];
+
+const IDENTITY_ANCHORS = [
+  ['1','Lo lagi bangun awareness.'],
+  ['2','Lo lagi bangun kontrol.'],
+  ['3','Ini udah jadi sistem lo.'],
+];
+
+const STREAK_LABELS = [
+  [0, ''],
+  [1, 'mulai jalan'],
+  [4, 'mulai kebentuk'],
+  [8, 'jaga terus'],
+];
+
+const MOOD_DATA = {
+  1:{emoji:'😔',label:'lagi berat'},
+  2:{emoji:'😕',label:'kurang enak'},
+  3:{emoji:'😐',label:'biasa aja'},
+  4:{emoji:'🙂',label:'lumayan oke'},
+  5:{emoji:'😌',label:'cukup baik'},
+};
+
+/* ═══════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════ */
+const DEF = {
+  startDate:'', completedDays:[], theme:'auto',
+  lastOpened:'', currentState:'idle',
+  moodToday:null, moodDate:'', miniModeToday:false, miniModeDate:'',
+  onboardingDone:false,
+};
+let S = {...DEF};
+let timerIv = null, timerSec = 0, timerTotal = 0;
+
+function load(){
+  try{ const r=localStorage.getItem('habit-os-v3'); if(r) S={...DEF,...JSON.parse(r)}; }catch(e){}
+}
+function save(){ localStorage.setItem('habit-os-v3',JSON.stringify(S)); }
+
+/* ═══════════════════════════════════════════════════════
+   TIME / DATE
+═══════════════════════════════════════════════════════ */
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function todayDay(){
+  if(!S.startDate) return null;
+  const diff=Math.floor((new Date(todayStr())-new Date(S.startDate))/86400000)+1;
+  return (diff>=1&&diff<=30)?diff:null;
+}
+function isDone(d){ return S.completedDays.includes(d); }
+function phase(d){ return d<=10?1:d<=20?2:3; }
+function timeOfDay(){
+  const h=new Date().getHours();
+  if(h>=5&&h<12) return 'morning';
+  if(h>=12&&h<18) return 'day';
+  return 'night';
+}
+function skippedDays(){
+  if(!S.lastOpened||!S.startDate) return 0;
+  return Math.floor((new Date(todayStr())-new Date(S.lastOpened))/86400000);
+}
+function streak(){
+  const t=todayDay()||0; let s=0;
+  for(let d=1;d<=t;d++){ if(isDone(d))s++; else s=0; }
+  return s;
+}
+function streakNarrative(s){
+  if(s===0) return '';
+  if(s<4) return 'mulai jalan';
+  if(s<8) return 'mulai kebentuk';
+  return 'jaga terus';
+}
+
+/* ═══════════════════════════════════════════════════════
+   ONBOARDING
+═══════════════════════════════════════════════════════ */
+function showOnboarding(){
+  document.getElementById('onboarding').classList.add('show');
+  document.getElementById('app').style.display='none';
+  const inp=document.getElementById('obDateInput');
+  inp.value=todayStr(); inp.max=todayStr();
+}
+function finishOnboarding(){
+  const val=document.getElementById('obDateInput').value;
+  if(!val) return;
+  S.startDate=val; S.lastOpened=todayStr(); S.onboardingDone=true;
+  save();
+  document.getElementById('onboarding').classList.remove('show');
+  document.getElementById('app').style.display='block';
+  renderAll();
+  showToast('Sistem aktif. Mulai hari ini 🚀');
+}
+
+/* ═══════════════════════════════════════════════════════
+   COMEBACK
+═══════════════════════════════════════════════════════ */
+function showComeback(days){
+  const modal=document.getElementById('comeback');
+  document.getElementById('comebackTitle').textContent = days===1?'Lo balik lagi.':'Lo balik lagi 👋';
+  document.getElementById('comebackDays').textContent =
+    days===1?'Lo skip 1 hari — itu wajar.':`Lo skip ${days} hari — dan itu tetap oke.`;
+  document.getElementById('comebackDesc').textContent =
+    'Progress tetap aman. Gak ada yang dihapus. Sekarang tinggal lanjut aja dari sini.';
+  modal.classList.add('show');
+}
+function closeComebackModal(){
+  document.getElementById('comeback').classList.remove('show');
+}
+
+/* ═══════════════════════════════════════════════════════
+   THEME
+═══════════════════════════════════════════════════════ */
+function applyTheme(){
+  const tod=timeOfDay();
+  document.body.className='';
+  if(S.theme==='dark'){ document.body.classList.add('dark'); }
+  else if(S.theme==='light'){ /* no class, default light */ }
+  else{
+    // auto = time-based
+    document.body.classList.add(tod==='morning'?'morning':tod==='day'?'daytime':'night');
+  }
+  const btn=document.getElementById('themeBtn');
+  if(S.theme==='dark') btn.textContent='○';
+  else if(S.theme==='light') btn.textContent='●';
+  else btn.textContent='◐';
+}
+function toggleTheme(){
+  const cycle=['auto','light','dark'];
+  const i=cycle.indexOf(S.theme);
+  S.theme=cycle[(i+1)%cycle.length];
+  save(); applyTheme();
+  showToast(S.theme==='auto'?'Tema: otomatis':S.theme==='light'?'Tema: terang':'Tema: gelap');
+}
+
+/* ═══════════════════════════════════════════════════════
+   GREETING + IDENTITY ANCHOR
+═══════════════════════════════════════════════════════ */
+function renderGreeting(){
+  const tod=timeOfDay();
+  const today=todayDay();
+  const s=streak();
+  const skipped=skippedDays()>1;
+
+  const icons={morning:'🌅',day:'☀️',night:'🌙'};
+  const labels={morning:'Pagi',day:'Siang',night:'Malam'};
+  document.getElementById('timeIcon').textContent=icons[tod];
+  document.getElementById('greetTimeLbl').textContent=labels[tod];
+
+  // identity anchor per phase
+  const ph=today?phase(today):1;
+  const anchors=[
+    'lo lagi bangun awareness',
+    'lo lagi bangun kontrol',
+    'ini udah jadi sistem lo',
+  ];
+  document.getElementById('identityText').textContent=anchors[ph-1];
+
+  // highlight active ritual
+  ['Pagi','Siang','Malam'].forEach((r,i)=>{
+    const ids=['ritPagi','ritSiang','ritMalam'];
+    const map={morning:0,day:1,night:2};
+    document.getElementById(ids[i]).classList.toggle('active-ritual',map[tod]===i);
+  });
+
+  // main greeting
+  let main,sub;
+  if(tod==='morning'){
+    if(s>=8) main=`Hari ke-${today}.<br><em>Jangan putus sekarang.</em>`;
+    else if(s>=4) main=`Selamat pagi.<br><em>Lo lagi di momentum.</em>`;
+    else main=`Selamat pagi.<br><em>Mulai pelan aja.</em>`;
+    sub='Satu langkah hari ini sudah cukup.';
+  } else if(tod==='day'){
+    if(skipped) main=`Lanjut aja.<br><em>Dari sini.</em>`;
+    else if(today&&isDone(today)) main=`Hari ini sudah diamankan.<br><em>Lo bisa santai.</em>`;
+    else main=`Tetap jaga ritme.<br><em>Lo lagi progress.</em>`;
+    sub='Fokus ke satu hal. Hari ini.';
+  } else {
+    if(today&&isDone(today)) main=`Hari ini udah cukup.<br><em>Turunin tempo.</em>`;
+    else main=`Malam.<br><em>Masih bisa satu langkah lagi.</em>`;
+    sub='Lepas HP sebentar. Istirahat bagian dari sistem.';
+  }
+  document.getElementById('greetMain').innerHTML=main;
+  document.getElementById('greetSub').textContent=sub;
+
+  // pills
+  const pr=document.getElementById('pillRow');
+  pr.innerHTML='';
+  if(today){
+    const pills=[];
+    pills.push({t:`Hari ${today}`,c:'solid'});
+    if(s>0) pills.push({t:`${s} streak`,c:'green'});
+    if(isDone(today)) pills.push({t:'Selesai hari ini',c:'green'});
+    else pills.push({t:'Aktif',c:'amber'});
+    pills.forEach(p=>{
+      const el=document.createElement('span');
+      el.className=`pill ${p.c}`;
+      el.textContent=p.t;
+      pr.appendChild(el);
+    });
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   CHECK-IN
+═══════════════════════════════════════════════════════ */
+function onMoodSlide(el){
+  const v=parseInt(el.value);
+  const pct=((v-1)/4)*100;
+  el.style.setProperty('--val',pct+'%');
+  document.getElementById('moodEmoji').textContent=MOOD_DATA[v].emoji;
+  document.getElementById('moodLabel').textContent=MOOD_DATA[v].label;
+  document.getElementById('moodEmoji').style.transform=`scale(${1+(v-3)*0.07})`;
+}
+function saveMood(){
+  const v=parseInt(document.getElementById('moodSlider').value);
+  S.moodToday=v; S.moodDate=todayStr();
+  save();
+  document.getElementById('moodSlider').closest('.mood-slider-wrap').style.display='none';
+  document.getElementById('checkinQ').style.display='none';
+  document.querySelector('#checkinCard .btn.full').style.display='none';
+  const done=document.getElementById('checkinDone');
+  done.textContent=`${MOOD_DATA[v].emoji} ${MOOD_DATA[v].label} — dicatat. lanjut ✓`;
+  done.style.display='block';
+  showToast(`${MOOD_DATA[v].emoji} mood dicatat`);
+}
+function renderCheckin(){
+  const alreadyDone=S.moodDate===todayStr()&&S.moodToday!==null;
+  const card=document.getElementById('checkinCard');
+  const lbl=document.getElementById('checkinLbl');
+  if(alreadyDone){
+    const v=S.moodToday;
+    document.getElementById('moodSlider').closest('.mood-slider-wrap').style.display='none';
+    document.getElementById('checkinQ').style.display='none';
+    card.querySelector('.btn.full').style.display='none';
+    const done=document.getElementById('checkinDone');
+    done.textContent=`${MOOD_DATA[v].emoji} ${MOOD_DATA[v].label} — dicatat ✓`;
+    done.style.display='block';
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   DAY HERO
+═══════════════════════════════════════════════════════ */
+function renderDayHero(){
+  const today=todayDay();
+  if(!today) return;
+  const dd=DAYS.find(x=>x.d===today);
+  const done=isDone(today);
+  const ph=phase(today);
+  const miniActive=S.miniModeDate===todayStr();
+
+  document.getElementById('dayBig').textContent=String(today).padStart(2,'0');
+  document.getElementById('dayTitle').textContent=done?'Hari ini udah diamankan.':'Ini yang perlu dilakukan hari ini.';
+  document.getElementById('dayDesc').textContent=`Fase ${ph} — ${PHASES[ph-1].desc}`;
+  document.getElementById('dayAct').textContent=dd.act;
+  document.getElementById('dayCop').textContent=dd.cop;
+  document.getElementById('dayRew').textContent=dd.rew;
+
+  [1,2,3].forEach(p=>{
+    const el=document.getElementById(`ph${p}`);
+    el.classList.toggle('on',p===ph);
+  });
+  document.getElementById('phLbl').textContent=`Fase ${ph} · ${PHASES[ph-1].name}`;
+  document.getElementById('dayHero').classList.toggle('done-state',done);
+
+  const db=document.getElementById('doneBtn');
+  db.textContent=done?'Buka Kembali':'Tandai Selesai';
+  document.getElementById('bottomDoneBtn').textContent=done?'Buka Kembali':'Tandai Selesai';
+
+  // minimum mode
+  document.getElementById('minMode').classList.toggle('show',miniActive&&!done);
+}
+
+/* ═══════════════════════════════════════════════════════
+   STATS
+═══════════════════════════════════════════════════════ */
+function renderStats(){
+  const today=todayDay()||0;
+  const done=S.completedDays.filter(d=>d<=today).length;
+  const s=streak();
+  const pct=Math.round((done/30)*100);
+  const ph=today?phase(today):1;
+
+  setText('statStreak',s);
+  setText('statDone',done);
+  setText('statPhase',ph);
+  setText('progPct',`${pct}%`);
+  document.getElementById('progBar').style.width=`${pct}%`;
+  document.getElementById('streakNarrative').textContent=streakNarrative(s);
+
+  const dotsEl=document.getElementById('progDots');
+  dotsEl.innerHTML='';
+  for(let d=1;d<=30;d++){
+    const dot=document.createElement('div');
+    dot.className=`prog-dot${isDone(d)?' done-dot':d===today?' today-dot':''}`;
+    dotsEl.appendChild(dot);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   STATE SYSTEM
+═══════════════════════════════════════════════════════ */
+const STATE_META={
+  idle:    {name:'Idle',    sub:'kondisi normal',       dot:'idle'},
+  trigger: {name:'Trigger', sub:'kena stimulus',        dot:'trigger'},
+  response:{name:'Response',sub:'aksi sedang berjalan', dot:'response'},
+  recovery:{name:'Recovery',sub:'udah aman, lanjut',    dot:'recovery'},
+};
+function renderStateUI(){
+  const st=S.currentState;
+  const m=STATE_META[st];
+  document.getElementById('stateDot').className=`state-dot ${m.dot}`;
+  document.getElementById('stateName').textContent=m.name;
+  document.getElementById('stateSub').textContent=m.sub;
+  ['idle','trigger','response','recovery'].forEach(p=>{
+    document.getElementById(`${p}Panel`).style.display=p===st?'block':'none';
+  });
+  const card=document.getElementById('stateCard');
+  card.classList.remove('trigger-active','recovery-active');
+  if(st==='trigger'||st==='response') card.classList.add('trigger-active');
+  if(st==='recovery') card.classList.add('recovery-active');
+}
+function openStateBody(){
+  document.getElementById('stateBody').classList.add('open');
+  document.getElementById('stateChev').classList.add('open');
+}
+function toggleStateBody(){
+  document.getElementById('stateBody').classList.toggle('open');
+  document.getElementById('stateChev').classList.toggle('open');
+}
+function activateState(st){
+  clearTimer();
+  S.currentState=st; save();
+  renderStateUI(); openStateBody();
+  document.getElementById('stateCard').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function backToIdle(){
+  clearTimer(); S.currentState='idle'; save();
+  renderStateUI(); showToast('Udah aman. Lanjut ✓');
+}
+function quickTrigger(){
+  activateState('trigger');
+}
+
+/* ═══════════════════════════════════════════════════════
+   TIMER
+═══════════════════════════════════════════════════════ */
+function clearTimer(){ if(timerIv){clearInterval(timerIv);timerIv=null;} }
+function startTimer(sec,title,sub){
+  clearTimer();
+  timerTotal=sec; timerSec=sec;
+  document.getElementById('respTitle').textContent=title;
+  document.getElementById('respSub').textContent=sub;
+  S.currentState='response'; save();
+  renderStateUI(); openStateBody();
+  updateTimerDisplay();
+  timerIv=setInterval(()=>{
+    timerSec--;
+    if(timerSec<=0){ clearTimer(); timerDone(); }
+    else updateTimerDisplay();
+  },1000);
+}
+function updateTimerDisplay(){
+  const m=Math.floor(timerSec/60), s=timerSec%60;
+  document.getElementById('timerDisplay').textContent=`${m}:${String(s).padStart(2,'0')}`;
+  document.getElementById('timerBar').style.width=`${((timerTotal-timerSec)/timerTotal)*100}%`;
+}
+function timerDone(){ activateState('recovery'); showToast('Selesai. Udah aman 🌿'); }
+function skipTimer(){ clearTimer(); timerDone(); }
+
+/* ═══════════════════════════════════════════════════════
+   MINIMUM MODE
+═══════════════════════════════════════════════════════ */
+function activateMiniMode(){
+  S.miniModeDate=todayStr(); save();
+  // auto mark as done if not already
+  const today=todayDay();
+  if(today&&!isDone(today)){
+    S.completedDays.push(today); save();
+    showToast('Napas 3x udah cukup. Streak aman 🌿');
+  } else {
+    showToast('Minimum mode aktif 🌿');
+  }
+  renderAll();
+}
+
+/* ═══════════════════════════════════════════════════════
+   ACTIONS
+═══════════════════════════════════════════════════════ */
+function toggleToday(){
+  const today=todayDay(); if(!today) return;
+  if(isDone(today)){
+    S.completedDays=S.completedDays.filter(d=>d!==today);
+    showToast('Dibuka kembali');
+  } else {
+    S.completedDays.push(today);
+    showToast('Hari ini selesai ✓');
+    bumpStat('statDone');
+    bumpStat('statStreak');
+  }
+  save(); renderAll();
+}
+function confirmReset(){
+  if(!confirm('Reset semua progress? Ini tidak bisa dibatalkan.')) return;
+  const th=S.theme;
+  S={...DEF,theme:th};
+  save(); renderAll(); showToast('Reset. Mulai lagi.');
+}
+
+/* ═══════════════════════════════════════════════════════
+   SKIP BANNER
+═══════════════════════════════════════════════════════ */
+function renderSkipBanner(){
+  const days=skippedDays();
+  document.getElementById('skipBanner').classList.toggle('show',days>1);
+}
+
+/* ═══════════════════════════════════════════════════════
+   NIGHT CARD + RITUAL HIGHLIGHT
+═══════════════════════════════════════════════════════ */
+function renderNightCard(){
+  const isNight=timeOfDay()==='night';
+  document.getElementById('nightCard').classList.toggle('show',isNight);
+}
+
+/* ═══════════════════════════════════════════════════════
+   FLOAT + BOTTOM NAV
+═══════════════════════════════════════════════════════ */
+function renderNav(){
+  const show=!!S.startDate;
+  document.getElementById('bottomNav').classList.toggle('show',show);
+  document.getElementById('floatTrigger').classList.toggle('hidden',!show);
+}
+
+/* ═══════════════════════════════════════════════════════
+   CLOCK
+═══════════════════════════════════════════════════════ */
+function updateClock(){
+  const now=new Date();
+  const h=String(now.getHours()).padStart(2,'0');
+  const m=String(now.getMinutes()).padStart(2,'0');
+  document.getElementById('clockLabel').textContent=`${h}:${m}`;
+}
+
+/* ═══════════════════════════════════════════════════════
+   UTILS
+═══════════════════════════════════════════════════════ */
+function setText(id,val){
+  const el=document.getElementById(id); if(el) el.textContent=val;
+}
+function bumpStat(id){
+  const el=document.getElementById(id); if(!el) return;
+  el.classList.remove('bump');
+  void el.offsetWidth;
+  el.classList.add('bump');
+  setTimeout(()=>el.classList.remove('bump'),300);
+}
+
+let toastTm;
+function showToast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTm);
+  toastTm=setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+/* ripple on btn */
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('.btn');
+  if(!btn) return;
+  const r=document.createElement('span');
+  r.className='ripple-el';
+  const rect=btn.getBoundingClientRect();
+  const size=Math.max(rect.width,rect.height)*2;
+  r.style.cssText=`width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+  btn.appendChild(r);
+  setTimeout(()=>r.remove(),550);
+});
+
+/* ═══════════════════════════════════════════════════════
+   RENDER ALL
+═══════════════════════════════════════════════════════ */
+function renderAll(){
+  applyTheme();
+  updateClock();
+  renderNav();
+
+  if(!S.onboardingDone){
+    showOnboarding(); return;
+  }
+
+  document.getElementById('app').style.display='block';
+  document.getElementById('onboarding').classList.remove('show');
+
+  const skipped=skippedDays();
+
+  renderGreeting();
+  renderSkipBanner();
+  renderCheckin();
+
+  if(S.startDate){
+    renderDayHero();
+    renderStats();
+    renderStateUI();
+    renderNightCard();
+
+    // comeback check — show only once per session
+    if(skipped>1&&!sessionStorage.getItem('comeback-shown')){
+      sessionStorage.setItem('comeback-shown','1');
+      setTimeout(()=>showComeback(skipped),700);
+    }
+  }
+
+  // update lastOpened
+  S.lastOpened=todayStr(); save();
+}
+
+/* ═══════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════ */
+load();
+renderAll();
+setInterval(updateClock,30000);
+// re-render greeting every hour (time-of-day changes)
+setInterval(()=>{applyTheme();renderGreeting();renderNightCard();},60000*10);
+</script>
+</body>
+</html>
